@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E1113">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Avaliador de Movimento</title>
+<style>
+:root{--bg:#0E1113;--card:#181D21;--line:#2A3238;--tx:#F3F5F4;--mut:#A3ADB3;--ok:#B8F23E;--warn:#FFC24A;--bad:#FF6B5E;--r:16px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.screen{display:none;min-height:100dvh;padding:calc(20px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+.screen.on{display:block}
+h1{font-size:30px;line-height:1.15;letter-spacing:-.02em;font-weight:800}
+h1 em{font-style:normal;color:var(--ok)}
+h2{font-size:18px;font-weight:700;margin:26px 0 12px}
+.sub{color:var(--mut);margin-top:10px;font-size:16px}
+.ex{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:10px}
+.ex.sel{border-color:var(--ok)}
+.ex b{display:block;font-size:17px}
+.ex span{display:block;color:var(--mut);font-size:15px}
+.ex i{flex:none;width:44px;height:44px;border-radius:12px;background:#222A2F;display:grid;place-items:center;font-style:normal;font-size:22px}
+.ex.sel i{background:var(--ok);color:#111}
+.tips{background:var(--card);border-radius:var(--r);padding:14px 16px 14px 34px;color:var(--mut);font-size:15px}
+.tips li{margin:4px 0}
+.btn{display:block;width:100%;padding:16px;border-radius:14px;font-weight:700;font-size:17px;text-align:center;margin-top:12px}
+.btn.p{background:var(--ok);color:#10140A}
+.btn.s{background:var(--card);border:2px solid var(--line)}
+.note{color:var(--mut);font-size:14px;margin-top:16px;text-align:center}
+.err{display:none;background:#3A1D1A;border:1px solid var(--bad);color:#FFD9D4;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:15px}
+/* treino */
+#work{padding:0;max-width:none;position:relative;height:100dvh;min-height:0;overflow:hidden;background:#000}
+#work.on{display:block}
+#cv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#vid{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.top{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 12px;background:linear-gradient(#000c,#0000)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pill{background:#000a;border-radius:999px;padding:8px 14px;font-weight:700;font-size:15px;backdrop-filter:blur(6px)}
+.big{display:flex;gap:10px;margin-top:10px}
+.box{flex:1;background:#000a;border-radius:14px;padding:8px 12px;backdrop-filter:blur(6px)}
+.box small{display:block;color:var(--mut);font-size:14px}
+.box strong{font-size:40px;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
+.bot{position:absolute;left:0;right:0;bottom:0;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(#0000,#000d 35%)}
+#fb{border-radius:14px;padding:12px 14px;font-weight:700;font-size:18px;text-align:center;background:#000b;border:2px solid var(--line)}
+#fb.ok{border-color:var(--ok);color:var(--ok)}#fb.warn{border-color:var(--warn);color:var(--warn)}#fb.bad{border-color:var(--bad);color:var(--bad)}
+.mets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.met{background:#000a;border-radius:12px;padding:8px 4px;text-align:center}
+.met small{display:block;color:var(--mut);font-size:13px}
+.met b{font-size:17px;font-variant-numeric:tabular-nums}
+.ctl{display:grid;grid-template-columns:repeat(3,1fr) 1.3fr;gap:6px;margin-top:8px}
+.ctl button{background:#1B2126;border-radius:12px;padding:13px 4px;font-weight:700;font-size:15px}
+.ctl .end{background:var(--ok);color:#10140A}
+/* resumo */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.stat{background:var(--card);border-radius:var(--r);padding:14px}
+.stat small{display:block;color:var(--mut);font-size:14px}
+.stat b{font-size:28px;font-weight:800}
+.bars{display:flex;align-items:flex-end;gap:5px;height:110px;background:var(--card);border-radius:var(--r);padding:12px}
+.bars div{flex:1;border-radius:5px 5px 0 0;min-height:6px}
+.list{background:var(--card);border-radius:var(--r);padding:6px 16px}
+.list p{padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
+.list p:last-child{border:0}
+@media (max-width:359px){.box strong{font-size:32px}.met b{font-size:15px}.ctl button{font-size:14px}}
+</style>
+</head>
+<body>
+
+<section class="screen on" id="home">
+  <h1>Sua câmera como <em>avaliador de movimento</em></h1>
+  <p class="sub">Conta as repetições, mede ângulos, ritmo e velocidade, e corrige a execução em tempo real.</p>
+  <h2>1. Escolha o exercício</h2>
+  <div id="exlist"></div>
+  <h2>2. Posicione o celular</h2>
+  <ul class="tips">
+    <li>Apoie o celular parado, a 2–3 metros, na altura da cintura.</li>
+    <li id="viewtip">Fique de lado para a câmera.</li>
+    <li>O corpo inteiro precisa aparecer, com boa luz.</li>
+  </ul>
+  <button class="btn p" id="goCam">Abrir câmera e começar</button>
+  <button class="btn s" id="goFile">Analisar um vídeo gravado</button>
+  <input type="file" id="file" accept="video/*" hidden>
+  <div class="err" id="err"></div>
+  <p class="note">O vídeo é processado no próprio aparelho — nada é enviado para servidor. Orientação geral de execução; não substitui um profissional.</p>
+</section>
+
+<section class="screen" id="work">
+  <video id="vid" playsinline muted></video>
+  <canvas id="cv"></canvas>
+  <div class="top">
+    <div class="row"><span class="pill" id="exname">—</span><span class="pill" id="phase">Preparando…</span></div>
+    <div class="big">
+      <div class="box"><small>Repetições</small><strong id="reps">0</strong></div>
+      <div class="box"><small>Nota da última</small><strong id="score">—</strong></div>
+    </div>
+  </div>
+  <div class="bot">
+    <div id="fb">Carregando o avaliador…</div>
+    <div class="mets">
+      <div class="met"><small>Ângulo</small><b id="mAng">—</b></div>
+      <div class="met"><small>Descida</small><b id="mExc">—</b></div>
+      <div class="met"><small>Subida</small><b id="mCon">—</b></div>
+      <div class="met"><small>Veloc.</small><b id="mVel">—</b></div>
+    </div>
+    <div class="ctl">
+      <button id="bFlip">Virar</button>
+      <button id="bVoice">Voz: sim</button>
+      <button id="bZero">Zerar</button>
+      <button class="end" id="bEnd">Finalizar</button>
+    </div>
+  </div>
+</section>
+
+<section class="screen" id="sum">
+  <h1>Resumo da <em>série</em></h1>
+  <p class="sub" id="sumEx"></p>
+  <div class="grid">
+    <div class="stat"><small>Repetições válidas</small><b id="sReps">0</b></div>
+    <div class="stat"><small>Nota média</small><b id="sScore">—</b></div>
+    <div class="stat"><small>Ritmo médio (desce / sobe)</small><b id="sTempo">—</b></div>
+    <div class="stat"><small>Velocidade média</small><b id="sVel">—</b></div>
+    <div class="stat"><small>Amplitude média</small><b id="sRom">—</b></div>
+    <div class="stat"><small>Queda de velocidade</small><b id="sLoss">—</b></div>
+  </div>
+  <h2>Nota por repetição</h2>
+  <div class="bars" id="sBars"></div>
+  <h2>O que corrigir</h2>
+  <div class="list" id="sFaults"></div>
+  <button class="btn p" id="again">Fazer outra série</button>
+  <button class="btn s" id="back">Trocar de exercício</button>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
+<script>
+const MP='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
+const $=id=>document.getElementById(id);
+const J={sh:[11,12],el:[13,14],wr:[15,16],hip:[23,24],kn:[25,26],an:[27,28]};
+const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
+
+function ang(a,b,c){const x1=a.x-b.x,y1=a.y-b.y,x2=c.x-b.x,y2=c.y-b.y;
+  const d=(x1*x2+y1*y2)/((Math.hypot(x1,y1)*Math.hypot(x2,y2))||1);
+  return Math.acos(Math.max(-1,Math.min(1,d)))*180/Math.PI}
+function lean(sh,hip){return Math.atan2(Math.abs(sh.x-hip.x),hip.y-sh.y)*180/Math.PI} // 0 = tronco na vertical
+
+/* ---------- Exercícios ---------- */
+const EX=[
+ {id:'squat',name:'Agachamento',icon:'🦵',desc:'Profundidade, tronco e ritmo',view:'Fique de lado para a câmera.',
+  tri:['hip','kn','an'],rest:'open',restT:160,peakT:100,first:'exc',track:'hip',
+  collect(p,s){s.maxLean=Math.max(s.maxLean??0,lean(p.sh,p.hip))},
+  judge(s,f){ if(s.peak>92)f('Desça um pouco mais',10); if(s.maxLean>50)f('Mantenha o peito erguido',15) }},
+ {id:'pushup',name:'Flexão de braço',icon:'💪',desc:'Peitoral: amplitude e corpo alinhado',view:'Fique de lado para a câmera, celular perto do chão.',
+  tri:['sh','el','wr'],rest:'open',restT:155,peakT:95,first:'exc',track:'sh',
+  collect(p,s){s.minLine=Math.min(s.minLine??180,ang(p.sh,p.hip,p.an))},
+  judge(s,f){ if(s.minLine<155)f('Alinhe o quadril com o corpo',20); if(s.peak>85)f('Desça mais o peito',10) }},
+ {id:'curl',name:'Rosca direta',icon:'🏋️',desc:'Cotovelo fixo e sem balanço',view:'Fique de lado para a câmera.',
+  tri:['sh','el','wr'],rest:'open',restT:150,peakT:60,first:'con',track:'wr',
+  collect(p,s){const l=lean(p.sh,p.hip);s.maxDrift=Math.max(s.maxDrift??0,ang(p.hip,p.sh,p.el));s.lo=Math.min(s.lo??l,l);s.hi=Math.max(s.hi??l,l)},
+  judge(s,f){ if(s.maxDrift>32)f('Cotovelo colado ao corpo',15); if(s.hi-s.lo>12)f('Não balance o tronco',20) }},
+ {id:'press',name:'Desenvolvimento de ombros',icon:'🙆',desc:'Extensão completa e simetria',view:'Fique de frente para a câmera.',
+  tri:['sh','el','wr'],rest:'closed',restT:100,peakT:155,first:'con',track:'wr',
+  collect(p,s,all){s.maxLean=Math.max(s.maxLean??0,lean(p.sh,p.hip));
+    if(all.vis>0.5)s.asym=Math.max(s.asym??0,Math.abs(all.a0-all.a1))},
+  judge(s,f){ if(s.asym>25)f('Suba os dois braços por igual',15); if(s.maxLean>15)f('Não incline o tronco para trás',15) }},
+ {id:'row',name:'Remada unilateral',icon:'🚣',desc:'Costas firmes e cotovelo alto',view:'Fique de lado para a câmera, com o braço que puxa virado para ela.',
+  tri:['sh','el','wr'],rest:'open',restT:150,peakT:100,first:'con',track:'wr',
+  collect(p,s){const l=lean(p.sh,p.hip);s.lo=Math.min(s.lo??l,l);s.hi=Math.max(s.hi??l,l)},
+  judge(s,f){ if(s.lo<40)f('Incline mais o tronco à frente',15); if(s.hi-s.lo>15)f('Tronco firme, sem girar',15) }},
+];
+
+/* ---------- Motor de análise ---------- */
+let ex=EX[0], S;
+function resetSet(){S={phase:'wait',reps:[],partials:0,side:0,sideEma:0,sm:null,scale:null,rep:null,lastCue:0}}
+resetSet();
+
+function pick(lm,W,H,side){const o={};for(const k in J){const q=lm[J[k][side]];o[k]={x:q.x*W,y:q.y*H,v:q.visibility??1}}return o}
+
+// retorna estado p/ desenho; chama onRep/onPartial quando fecha uma repetição
+function analyze(lm,world,W,H,t){
+  const vis=s=>Math.min(...ex.tri.map(k=>lm[J[k][s]].visibility??1));
+  const v0=vis(0),v1=vis(1);
+  if(S.phase!=='going'){S.sideEma=S.sideEma*0.9+(v0-v1)*0.1;S.side=S.sideEma>=0?0:1}
+  const side=S.side,p=pick(lm,W,H,side);
+  if(Math.max(v0,v1)<0.45||(side?v1:v0)<0.3) return {ok:false};
+  const tri=ex.tri.map(k=>p[k]);
+  const raw=ang(tri[0],tri[1],tri[2]);
+  S.sm=S.sm==null?raw:S.sm*0.5+raw*0.5;
+  const a=S.sm;
+  // escala pixel -> metro pelo comprimento do tronco
+  if(world){const ws=world[J.sh[side]],wh=world[J.hip[side]];
+    const m=Math.hypot(ws.x-wh.x,ws.y-wh.y,ws.z-wh.z),px=Math.hypot(p.sh.x-p.hip.x,p.sh.y-p.hip.y);
+    if(px>20&&m>0.2){const sc=m/px;S.scale=S.scale==null?sc:S.scale*0.9+sc*0.1}}
+  const sgn=ex.rest==='open'?1:-1, x=a*sgn, restT=ex.restT*sgn, peakT=ex.peakT*sgn;
+  const tp=p[ex.track];
+  const p0=pick(lm,W,H,0),p1=pick(lm,W,H,1);
+  const all={vis:Math.min(v0,v1),a0:ang(p0.sh,p0.el,p0.wr),a1:ang(p1.sh,p1.el,p1.wr)};
+
+  if(S.phase==='wait'){ if(x>restT) S.phase='rest' }
+  else if(S.phase==='rest'){
+    if(x<restT-12) {S.phase='going';S.rep={t0:t,ext:x,tPeak:t,p0:{...tp},pPeak:{...tp},reached:false,st:{}}}
+  } else {
+    const r=S.rep; ex.collect(p,r.st,all);
+    if(x<r.ext){r.ext=x;r.tPeak=t;r.pPeak={...tp}}
+    if(x<peakT) r.reached=true;
+    if(x>restT){
+      S.phase='rest';
+      if(r.reached) closeRep(r,t,tp);
+      else if(restT-r.ext>30){S.partials++;onPartial()}
+      S.rep=null;
+    }
+  }
+  return {ok:true,angle:a,joint:tri[1],p,side,phase:S.phase,moving:S.phase==='going'&&S.rep&&t<=S.rep.tPeak+0.15};
+}
+
+function closeRep(r,t,tp){
+  const d1=r.tPeak-r.t0,d2=t-r.tPeak;
+  const exc=ex.first==='exc'?d1:d2, con=ex.first==='exc'?d2:d1;
+  const a=ex.first==='exc'?tp:r.p0; // ponto de referência do trecho concêntrico
+  const distPx=Math.hypot(r.pPeak.x-a.x,r.pPeak.y-a.y);
+  const vel=S.scale&&con>0.05?distPx*S.scale/con:null;
+  const st=r.st; st.peak=Math.abs(r.ext);
+  const faults=[]; const f=(msg,pen)=>faults.push({msg,pen});
+  ex.judge(st,f);
+  if(exc<0.6) f('Controle a descida',10);
+  const score=Math.max(0,100-faults.reduce((s,q)=>s+q.pen,0));
+  const rep={exc,con,vel,peak:st.peak,faults,score};
+  S.reps.push(rep); onRep(rep);
+}
+
+/* ---------- Interface ---------- */
+let voice=true, facing='user', mirror=true, stream=null, pose=null, running=false, busy=false, fileMode=false, wake=null;
+const vid=$('vid'), cv=$('cv'), ctx=cv.getContext('2d');
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));window.scrollTo(0,0)}
+function fb(text,cls){const e=$('fb');e.textContent=text;e.className=cls||''}
+function say(t){ if(!voice||!('speechSynthesis' in window))return; try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.rate=1.1;speechSynthesis.speak(u)}catch(e){} }
+function err(m){const e=$('err');e.textContent=m;e.style.display=m?'block':'none'}
+
+function renderList(){
+  $('exlist').innerHTML='';
+  EX.forEach(e=>{const b=document.createElement('button');b.className='ex'+(e===ex?' sel':'');
+    b.innerHTML=`<i>${e.icon}</i><div><b>${e.name}</b><span>${e.desc}</span></div>`;
+    b.onclick=()=>{ex=e;renderList()};$('exlist').appendChild(b)});
+  $('viewtip').textContent=ex.view;
+}
+renderList();
+
+function onRep(r){
+  $('reps').textContent=S.reps.length;
+  $('score').textContent=r.score;
+  $('score').style.color=r.score>=85?'var(--ok)':r.score>=65?'var(--warn)':'var(--bad)';
+  $('mExc').textContent=r.exc.toFixed(1)+' s';
+  $('mCon').textContent=r.con.toFixed(1)+' s';
+  $('mVel').textContent=r.vel?r.vel.toFixed(2)+' m/s':'—';
+  if(r.faults.length){const w=r.faults.slice().sort((a,b)=>b.pen-a.pen)[0];fb(w.msg,r.score>=65?'warn':'bad');say(S.reps.length+'. '+w.msg)}
+  else{fb('Boa repetição!','ok');say(String(S.reps.length))}
+  S.lastCue=performance.now();
+}
+function onPartial(){fb('Amplitude incompleta — não contou','bad');say('Amplitude incompleta');S.lastCue=performance.now()}
+
+function draw(lm,res){
+  const W=cv.width,H=cv.height,k=Math.max(W,H)/640;
+  ctx.save(); if(mirror){ctx.translate(W,0);ctx.scale(-1,1)}
+  ctx.drawImage(vid,0,0,W,H);
+  if(lm){
+    ctx.lineCap='round';ctx.lineWidth=4*k;ctx.strokeStyle='rgba(255,255,255,.75)';
+    for(const [a,b] of BONES){const A=lm[a],B=lm[b];if((A.visibility??1)<0.4||(B.visibility??1)<0.4)continue;
+      ctx.beginPath();ctx.moveTo(A.x*W,A.y*H);ctx.lineTo(B.x*W,B.y*H);ctx.stroke()}
+    if(res&&res.ok){
+      const col=getComputedStyle($('fb')).color;
+      const t=ex.tri.map(q=>res.p[q]);
+      ctx.strokeStyle='#B8F23E';ctx.lineWidth=7*k;ctx.beginPath();ctx.moveTo(t[0].x,t[0].y);ctx.lineTo(t[1].x,t[1].y);ctx.lineTo(t[2].x,t[2].y);ctx.stroke();
+      for(const q of t){ctx.fillStyle='#10140A';ctx.beginPath();ctx.arc(q.x,q.y,9*k,0,7);ctx.fill();ctx.fillStyle='#B8F23E';ctx.beginPath();ctx.arc(q.x,q.y,6*k,0,7);ctx.fill()}
+    }
+  }
+  ctx.restore();
+  if(res&&res.ok){ // rótulo do ângulo (sem espelhar o texto)
+    const jx=mirror?W-res.joint.x:res.joint.x, jy=res.joint.y, txt=Math.round(res.angle)+'°';
+    ctx.font=`800 ${26*k}px system-ui,sans-serif`;const tw=ctx.measureText(txt).width+18*k;
+    let bx=jx+16*k; if(bx+tw>W) bx=jx-16*k-tw;
+    ctx.fillStyle='rgba(0,0,0,.72)';ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,jy-20*k,tw,40*k,10*k):ctx.rect(bx,jy-20*k,tw,40*k);ctx.fill();
+    ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(txt,bx+9*k,jy+1*k);
+  }
+}
+
+function onResults(r){
+  if(!running)return;
+  if(cv.width!==vid.videoWidth&&vid.videoWidth){cv.width=vid.videoWidth;cv.height=vid.videoHeight}
+  const lm=r.poseLandmarks; let res=null;
+  if(lm){
+    res=analyze(lm,r.poseWorldLandmarks,cv.width,cv.height,performance.now()/1000);
+    if(res.ok){
+      $('mAng').textContent=Math.round(res.angle)+'°';
+      $('phase').textContent=res.phase==='wait'?'Vá à posição inicial':res.phase==='rest'?'Pronto':(res.moving?'Indo…':'Voltando…');
+      if(performance.now()-S.lastCue>2500&&S.phase!=='going'&&!S.reps.length) fb(res.phase==='wait'?'Fique na posição inicial':'Pode começar!','');
+    } else { $('phase').textContent='Sem visão'; if(performance.now()-S.lastCue>1500) fb('Não vejo o movimento — ajuste o enquadramento','warn') }
+  } else { $('phase').textContent='Procurando…'; if(performance.now()-S.lastCue>1500) fb('Entre no quadro de corpo inteiro','warn') }
+  draw(lm,res);
+}
+
+async function loop(){
+  if(!running)return;
+  if(!busy&&vid.readyState>=2&&!vid.paused){busy=true;try{await pose.send({image:vid})}catch(e){console.error(e)}busy=false}
+  requestAnimationFrame(loop);
+}
+
+async function initPose(){
+  if(pose)return;
+  if(typeof Pose==='undefined') throw new Error('Não consegui carregar o motor de análise. Verifique a internet e recarregue.');
+  pose=new Pose({locateFile:f=>MP+f});
+  pose.setOptions({modelComplexity:1,smoothLandmarks:true,enableSegmentation:false,minDetectionConfidence:0.5,minTrackingConfidence:0.5});
+  pose.onResults(onResults);
+  await pose.initialize();
+}
+
+async function openCam(){
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}}});
+  vid.srcObject=stream; mirror=facing==='user'; await vid.play();
+}
+
+async function start(file){
+  err('');
+  try{
+    fileMode=!!file;
+    if(!file){
+      if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)
+        throw new Error('A câmera só funciona em endereço seguro (https). Publique esta página em https ou use "Analisar um vídeo gravado".');
+    }
+    resetSet(); $('reps').textContent='0'; $('score').textContent='—'; $('score').style.color='';
+    ['mAng','mExc','mCon','mVel'].forEach(i=>$(i).textContent='—');
+    $('exname').textContent=ex.name; $('bFlip').style.visibility=file?'hidden':'visible';
+    show('work'); fb('Carregando o avaliador…','');
+    if(file){vid.srcObject=null;vid.src=URL.createObjectURL(file);mirror=false;vid.onended=finish}
+    else{vid.onended=null;await openCam()}
+    await initPose();
+    if(file) await vid.play();
+    try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
+    running=true; fb('Fique na posição inicial',''); loop();
+  }catch(e){
+    stop(); show('home');
+    err(e.name==='NotAllowedError'?'Permissão da câmera negada. Libere a câmera nas configurações do navegador e tente de novo.':(e.message||'Não foi possível iniciar.'));
+  }
+}
+function stop(){
+  running=false;
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+  try{vid.pause()}catch(e){} try{wake&&wake.release()}catch(e){} wake=null;
+  try{speechSynthesis.cancel()}catch(e){}
+}
+
+function finish(){
+  stop();
+  const R=S.reps,n=R.length,avg=f=>n?R.reduce((s,r)=>s+f(r),0)/n:0;
+  $('sumEx').textContent=ex.name+(S.partials?` · ${S.partials} repetição(ões) incompleta(s) não contada(s)`:'');
+  $('sReps').textContent=n;
+  $('sScore').textContent=n?Math.round(avg(r=>r.score)):'—';
+  $('sTempo').textContent=n?avg(r=>r.exc).toFixed(1)+' / '+avg(r=>r.con).toFixed(1)+' s':'—';
+  const V=R.filter(r=>r.vel);
+  $('sVel').textContent=V.length?(V.reduce((s,r)=>s+r.vel,0)/V.length).toFixed(2)+' m/s':'—';
+  $('sRom').textContent=n?Math.round(avg(r=>r.peak))+'°':'—';
+  $('sLoss').textContent=V.length>=3?Math.round((1-V[V.length-1].vel/Math.max(...V.map(r=>r.vel)))*100)+'%':'—';
+  $('sBars').innerHTML=n?R.map(r=>`<div title="${r.score}" style="height:${Math.max(6,r.score)}%;background:${r.score>=85?'var(--ok)':r.score>=65?'var(--warn)':'var(--bad)'}"></div>`).join(''):'<p style="color:var(--mut);align-self:center">Nenhuma repetição registrada.</p>';
+  const cnt={};R.forEach(r=>r.faults.forEach(f=>cnt[f.msg]=(cnt[f.msg]||0)+1));
+  if(S.partials)cnt['Amplitude incompleta']=S.partials;
+  const rows=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
+  $('sFaults').innerHTML=rows.length?rows.map(([m,c])=>`<p><span>${m}</span><b>${c}×</b></p>`).join(''):`<p><span>${n?'Execução limpa — nada a corrigir nesta série.':'Sem dados para avaliar.'}</span></p>`;
+  show('sum');
+}
+
+$('goCam').onclick=()=>start(null);
+$('goFile').onclick=()=>$('file').click();
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)start(f)};
+$('bEnd').onclick=finish;
+$('bZero').onclick=()=>{resetSet();$('reps').textContent='0';$('score').textContent='—';$('score').style.color='';fb('Série zerada','')};
+$('bVoice').onclick=()=>{voice=!voice;$('bVoice').textContent='Voz: '+(voice?'sim':'não');if(voice)say('Voz ligada')};
+$('bFlip').onclick=async()=>{facing=facing==='user'?'environment':'user';try{await openCam()}catch(e){fb('Não consegui trocar de câmera','warn')}};
+$('again').onclick=()=>fileMode?show('home'):start(null);
+$('back').onclick=()=>show('home');
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!fileMode)finish()});
+</script>
+</body>
+</html>
